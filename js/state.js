@@ -1,38 +1,20 @@
 // État de l'application : réglages persistés (validés à la lecture), progression, dérivés de l'exercice.
+import { DEFAULTS, sanitizeSettings, sanitizeStats } from "./settings.js";
 import { SC, arpDegs, buildExercise, noteName } from "./theory.js";
-import { clamp } from "./util.js";
 
 /* ---------- État ---------- */
-
-export const DEFAULTS = {
-  tonic: 0, scale: "major", oct: 1, dir: "both", mode: "listen", nota: "fr", bpm: 80,
-  sound: true, loop: false, help: true, acc: "simple", hand: "right", motion: "parallel", ex: "scale", sev: false, freeIdx: 0,
-  enh: "auto", metro: false, countin: true, panel: "anat", pckeys: true, midiEcho: true,
-  fold: { scale: true, chords: true, inputs: true }, // cartes repliées sur téléphone
-};
-// Valeurs admises : un réglage stocké hors liste (ancienne version, édition manuelle) revient au défaut.
-export const ENUMS = {
-  oct: [1, 2], dir: ["up", "down", "both"], mode: ["listen", "quiz"], nota: ["fr", "en"], acc: ["off", "simple", "degree", "free"],
-  hand: ["right", "left", "both"], motion: ["parallel", "contrary"], ex: ["scale", "arp"], enh: ["sharp", "auto", "flat"], panel: ["anat", "staff", "about"],
-};
-export const S = { ...DEFAULTS, fold: { ...DEFAULTS.fold }, step: -1, playing: false };
-export const PERSIST = Object.keys(DEFAULTS);
 export const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
-(function loadSettings() {
-  const s = store.get("gammes-settings-v1", {});
-  if (!s || typeof s !== "object") return;
-  for (const k of PERSIST) if (k in s && typeof s[k] === typeof DEFAULTS[k] && s[k] !== null) S[k] = s[k];
-  for (const k in ENUMS) if (!ENUMS[k].includes(S[k])) S[k] = DEFAULTS[k];
-  if (!SC[S.scale]) S.scale = "major";
-  if (Array.isArray(S.fold)) S.fold = { ...DEFAULTS.fold };
-  S.tonic = clamp(S.tonic | 0, 0, 11); S.bpm = clamp(S.bpm | 0, 30, 200); S.freeIdx = clamp(S.freeIdx | 0, 0, 6);
-})();
-export const saveSettings = () => store.set("gammes-settings-v1", Object.fromEntries(PERSIST.map((k) => [k, S[k]])));
-export let STATS = store.get("gammes-stats-v1", {});
-if (!STATS || typeof STATS !== "object") STATS = {};
+// Réglages relus et validés (voir settings.js) ; step et playing ne sont jamais persistés.
+export const S = { ...sanitizeSettings(store.get("gammes-settings-v1", {})), step: -1, playing: false };
+const PERSIST = Object.keys(DEFAULTS);
+export const persistedSettings = () => Object.fromEntries(PERSIST.map((k) => [k, S[k]]));
+export const saveSettings = () => store.set("gammes-settings-v1", persistedSettings());
+export let STATS = sanitizeStats(store.get("gammes-stats-v1", {})).stats;
+export const saveStats = () => store.set("gammes-stats-v1", STATS);
+export function replaceStats(stats) { STATS = stats; saveStats(); }
 // Clé historique conservée pour la gamme à une main (compatibilité des scores déjà enregistrés).
 export const statKeyFor = (pc) => `${S.scale}|${pc}|${S.oct}|${S.dir}` + (S.ex !== "scale" || S.hand === "both" ? `|${S.ex}|${S.hand === "both" ? S.motion : "1"}` : "");
 export const statKey = () => statKeyFor(S.tonic);

@@ -1,8 +1,9 @@
 // Entrées : clavier d'ordinateur, MIDI, raccourcis.
 import { ensureAudio } from "./audio.js";
+import { CAL, calTap } from "./calib.js";
 import { renderKeyboard } from "./keyboard.js";
 import { pause, play } from "./player.js";
-import { Q, press, resetQuiz, startRhythm } from "./quiz.js";
+import { Q, press, release, resetQuiz, startRhythm } from "./quiz.js";
 import { D, S } from "./state.js";
 import { renderInputs, renderStepAll } from "./ui.js";
 import { clamp } from "./util.js";
@@ -42,7 +43,12 @@ export async function connectMidi() {
     acc.onstatechange = bind; bind();
   } catch (e) { MIDI.status = "Accès MIDI refusé (" + (e.name || "erreur") + ")."; MIDI.ok = false; renderInputs(); }
 }
-export function onMidi(ev) { const [st, n, v] = ev.data; if ((st & 0xf0) === 0x90 && v > 0) press(n, "midi", ev.timeStamp); }
+// Note-on : frappe (avec sa vélocité) ; note-off, ou note-on de vélocité nulle : relâchement (legato).
+export function onMidi(ev) {
+  const [st, n, v] = ev.data, cmd = st & 0xf0;
+  if (cmd === 0x90 && v > 0) { if (CAL.active) calTap(ev.timeStamp); else press(n, "midi", ev.timeStamp, v); }
+  else if (cmd === 0x80 || (cmd === 0x90 && v === 0)) release(n, ev.timeStamp);
+}
 export function mainAction() {
   if (S.mode === "listen") return S.playing ? pause() : play();
   if (Q.rhythm && !Q.done) { resetQuiz(); S.step = -1; renderStepAll(); } else startRhythm();
@@ -52,6 +58,10 @@ export const typing = (t) => t && ((t.tagName === "INPUT" && t.type !== "range")
 export const OWN_SPACE = 'button,a[href],select,summary,[role="button"],[role="switch"],[role="tab"],[role="checkbox"]';
 function onKeyDown(e) {
   const tgt = e.target instanceof Element ? e.target : null;
+  if (CAL.active) { // calibration : toute touche est une frappe, sauf Échap qui ferme la fenêtre
+    if (e.key !== "Escape" && e.key !== "Tab") { e.preventDefault(); if (!e.repeat) calTap(e.timeStamp); }
+    return;
+  }
   if (e.code === "Space") {
     if (typing(tgt) || tgt?.closest(OWN_SPACE)) return;
     e.preventDefault(); // évite le défilement de la page

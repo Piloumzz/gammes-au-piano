@@ -75,7 +75,14 @@
 <dialog class="sheet" id="installHelp" aria-labelledby="installTitle">
   <h2 id="installTitle">Installer l'application</h2>
   <div id="installBody"></div>
-  <div class="sheet-actions"><button type="button" class="pill" data-act="closeHelp">Compris</button></div>
+  <div class="sheet-actions"><button type="button" class="pill" data-act="closeDialog">Compris</button></div>
 </dialog>
+
+<dialog class="sheet" id="calib" aria-labelledby="calibTitle">
+  <h2 id="calibTitle">Calibrer la latence</h2>
+  <div id="calibBody" aria-live="polite"></div>
+  <div class="sheet-actions" id="calibActions"></div>
+</dialog>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
 </body>
 </html>

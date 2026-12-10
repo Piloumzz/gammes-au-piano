@@ -1,4 +1,5 @@
 // Rendu HTML et mise à jour centrale de l'état.
+import { IO } from "./backup.js";
 import { $, isMobile, put, restart, setHTML } from "./dom.js";
 import { KEYLBL, MIDI, pcShift } from "./input.js";
 import { buildKeyboard, renderKeyboard } from "./keyboard.js";
@@ -16,7 +17,7 @@ import { esc } from "./util.js";
 export const SEQ_KEYS = ["tonic", "scale", "oct", "dir", "hand", "motion", "ex", "mode", "enh"];
 export const PARTIAL = {
   bpm: [], sound: ["sw"], metro: ["sw"], countin: ["sw"], loop: ["sw"], help: ["sw"],
-  panel: ["panel"], pckeys: ["inputs"], midiEcho: ["inputs"], fold: ["left", "right"],
+  panel: ["panel"], pckeys: ["inputs"], midiEcho: ["inputs"], latency: ["inputs"], fold: ["left", "right"],
   acc: ["kb", "right", "panel"], sev: ["kb", "right", "panel"], freeIdx: ["kb", "right"],
 };
 export function update(p) {
@@ -52,6 +53,7 @@ export const ICON = {
   install: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9M6.2 8.6 10 12.4l3.8-3.8M4 14.5v.8c0 .9.7 1.7 1.7 1.7h8.6c.9 0 1.7-.8 1.7-1.7v-.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   fs: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   fsExit: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5v4h-4M12.5 3.5v4h4M7.5 16.5v-4h-4M12.5 16.5v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  timer: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.6V11l2.2 1.6M8 2.8h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   chev: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
@@ -149,7 +151,7 @@ export function renderQuizBar() {
   const rec = STATS[statKey()];
   const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
   const best = rec
-    ? `${plural(rec.n, "essai")}, record : ${plural(rec.bestErr, "erreur")}${rec.bestTime ? ` en ${rec.bestTime.toFixed(1)} s` : ""}${rec.bestAcc != null ? `, rythme ${rec.bestAcc} %` : ""}`
+    ? `${plural(rec.n, "essai")}, record : ${plural(rec.bestErr, "erreur")}${rec.bestTime ? ` en ${rec.bestTime.toFixed(1)} s` : ""}${rec.bestAcc != null ? `, rythme ${rec.bestAcc} %` : ""}${rec.bestBpm ? `, tempo propre ${rec.bestBpm} bpm` : ""}`
     : "Premier essai sur cet exercice";
   let main;
   if (Q.done && Q.result) {
@@ -160,6 +162,12 @@ export function renderQuizBar() {
       stats.push(`<div class="stat ${r.acc >= 90 ? "ok" : "warn"}"><b>${r.acc} %</b><span>Notes à ±${r.tol} ms</span></div>`);
       stats.push(`<div class="stat"><b>${r.meanAbs} ms</b><span>${Math.abs(r.bias) >= 15 ? (r.bias < 0 ? "Écart moyen, tu presses" : "Écart moyen, tu traînes") : "Écart moyen"}</span></div>`);
     } else if (r.reg != null) stats.push(`<div class="stat"><b>${r.reg} %</b><span>Régularité, ♩ ≈ ${r.bpm}</span></div>`);
+    if (r.touch) {
+      stats.push(`<div class="stat"><b>${r.touch.vel} ± ${r.touch.velSd}</b><span>Vélocité MIDI</span></div>`);
+      if (r.touch.legato != null) stats.push(`<div class="stat"><b>${r.touch.legato} %</b><span>Lié, ${r.touch.gap > 0 ? `blanc médian ${r.touch.gap} ms` : `chevauchement ${-r.touch.gap} ms`}</span></div>`);
+    }
+    if (r.clean && r.bpmPlayed === S.bpm && S.bpm < 200)
+      stats.push(`<button type="button" class="pill install" data-act="tempoUp" data-fid="tempoUp">Propre : monter à ${Math.min(200, S.bpm + 4)} bpm</button>`);
     main = `<div class="stats">${stats.join("")}</div>`;
   } else {
     const next = D.seq[S.step + 1];
@@ -177,6 +185,7 @@ export function renderInputs() {
   put(box, `${cardHead("inputs", "Jouer avec", sum)}
     ${open ? `<div class="chips">
       <button type="button" class="pill${MIDI.ok ? " on" : ""}" data-act="midi" data-fid="midi">${ICON.midi}<span>${MIDI.ok ? "MIDI connecté" : "Clavier MIDI"}</span></button>
+      <button type="button" class="pill" data-act="calib" data-fid="calib" title="Calibrer la latence (quiz en rythme)">${ICON.timer}<span>Latence ${S.latency > 0 ? "+" : ""}${S.latency} ms</span></button>
       ${MIDI.ok ? sw("midiEcho", "Son du synthé") : ""}
       ${sw("pckeys", "Clavier de l'ordinateur")}
     </div>
@@ -274,6 +283,9 @@ export function renderAnatomy() {
     const ms = Math.round(d * 1000), ok = Math.abs(d) <= Q.rhythm.tol;
     return cell(n, `<span class="xs ${ok ? "ok" : "bad"}">${ms > 0 ? "+" : ""}${ms}</span>`);
   }).join("");
+  // vélocité MIDI de chaque note jouée (main principale) : la régularité de la frappe se lit d'un coup d'œil
+  const vel = new Map(Q.strokes.filter((s) => s.hand === "r" && s.vel != null).map((s) => [s.step, s.vel]));
+  if (S.mode === "quiz" && vel.size) h += head("Vélocité") + seg2.map((n) => cell(n, vel.has(n.i) ? `<span class="xs">${vel.get(n.i)}</span>` : "")).join("");
   setHTML($("#anat"), `<div class="anat" style="grid-template-columns:auto repeat(${seg2.length},minmax(44px,1fr))">${h}</div>`);
 }
 export function renderDesc() {
@@ -290,12 +302,17 @@ export function renderDesc() {
   else if (D.hasF) notes.push(`Doigtés ${handTxt} selon la convention usuelle${sc.fing === "chrom" ? " (3 sur les noires, 1 sur les blanches, 2 sur Fa et Do à la MD, sur Mi et Si à la MG)" : ""}, à confronter à ta méthode ou à ton prof.`);
   else if (sc.fing) notes.push(`Pas de doigté affiché pour cette tonalité : la convention n'est pas vérifiée ici.`);
   if (sc.id === "mminor") notes.push("En descente, retour à la mineure naturelle (usage classique).");
-  notes.push("Le point sous une tonique résume tes essais en quiz pour cet exercice : orange essayée, bleu sans erreur, vert sans erreur avec 90 % de notes en place.");
+  notes.push("Le point sous une tonique résume tes essais en quiz pour cet exercice : orange essayée, bleu sans erreur, vert sans erreur avec 90 % de notes en place. Après un essai en rythme propre, l'application propose de monter le tempo de 4 bpm.");
+  notes.push("Avec un clavier MIDI, l'essai mesure aussi la vélocité (régularité de la frappe) et le lié : le blanc ou le chevauchement entre le relâchement d'une note et l'attaque de la suivante.");
+  const nEx = Object.keys(STATS).length;
   setHTML(box, `<div class="about">
     <div><p class="lead"><b>${sc.name}.</b> ${sc.desc}</p>
       <dl class="facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div>
     <div>${notes.map((n) => `<p class="foot">${n}</p>`).join("")}
-      <p class="foot"><kbd>Espace</kbd> lecture ou pause (en quiz : essai en rythme) quand aucun bouton n'a le focus. Sur le clavier affiché : <kbd>Tab</kbd> pour l'atteindre, flèches pour se déplacer, <kbd>Entrée</kbd> ou <kbd>Espace</kbd> pour jouer. À la souris il faut la bonne octave ; au clavier d'ordinateur, la bonne note suffit ; en MIDI, une autre octave est acceptée. T = ton, ½ = demi-ton, T½ = ton et demi.</p></div>
+      <p class="foot"><kbd>Espace</kbd> lecture ou pause (en quiz : essai en rythme) quand aucun bouton n'a le focus. Sur le clavier affiché : <kbd>Tab</kbd> pour l'atteindre, flèches pour se déplacer, <kbd>Entrée</kbd> ou <kbd>Espace</kbd> pour jouer. À la souris il faut la bonne octave ; au clavier d'ordinateur, la bonne note suffit ; en MIDI, une autre octave est acceptée. T = ton, ½ = demi-ton, T½ = ton et demi.</p>
+      <div class="io"><p class="foot"><b>Progression</b> : ${nEx} exercice${nEx > 1 ? "s" : ""} enregistré${nEx > 1 ? "s" : ""} dans ce navigateur, et nulle part ailleurs. Pour la sauvegarder ou la transférer sur un autre appareil :</p>
+        <div class="chips"><button type="button" class="pill" data-act="export" data-fid="export">Exporter (JSON)</button><button type="button" class="pill" data-act="import" data-fid="import">Importer…</button></div>
+        ${IO.msg ? `<p class="foot">${esc(IO.msg)}</p>` : ""}</div></div>
   </div>`);
 }
 
