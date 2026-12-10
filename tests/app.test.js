@@ -141,6 +141,34 @@ test("un réglage secondaire ne reconstruit pas les colonnes", async () => {
   await ctx.close();
 });
 
+test("CSP : aucune violation à l'usage, un script injecté est bloqué", async () => {
+  const { page, errors, ctx } = await openApp(browser, server.url);
+  await page.evaluate(() => {
+    window.__csp = [];
+    document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(e.violatedDirective + " " + e.blockedURI));
+  });
+  // parcours courant : changer de gamme, de mode, de panneau, jouer
+  await page.click('[data-set="scale"][data-val="\\"blues\\""]');
+  await page.click('[data-set="panel"][data-val="\\"staff\\""]');
+  await page.click('[data-set="panel"][data-val="\\"about\\""]');
+  await page.click('[data-set="mode"][data-val="\\"quiz\\""]');
+  await page.click("#bMain");
+  const legit = await page.evaluate(() => window.__csp.slice());
+  assert.deepEqual(legit, []);
+  // injection : script en ligne et gestionnaire d'événement en attribut
+  const r = await page.evaluate(async () => {
+    const s = document.createElement("script"); s.textContent = "window.__pwn = 1"; document.body.append(s);
+    const d = document.createElement("div"); d.innerHTML = '<img src="x.png" onerror="window.__pwn2 = 1">'; document.body.append(d);
+    await new Promise((ok) => setTimeout(ok, 300));
+    return { pwn: !!window.__pwn, pwn2: !!window.__pwn2, v: window.__csp.map((x) => x.split(" ")[0]) };
+  });
+  assert.equal(r.pwn, false);
+  assert.equal(r.pwn2, false);
+  assert.ok(r.v.includes("script-src-elem"), r.v.join());
+  assert.ok(errors.every((e) => /Content Security Policy|x\.png|404/.test(e)), errors.join("\n"));
+  await ctx.close();
+});
+
 test("PWA : installable selon Chrome, service worker actif, fonctionne hors ligne", async () => {
   const { page, errors, ctx } = await openApp(browser, server.url, { serviceWorkers: "allow" });
   await page.evaluate(() => navigator.serviceWorker.ready);

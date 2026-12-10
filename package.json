@@ -5,9 +5,13 @@
   "description": "Entraînement aux gammes et arpèges au piano (application web sans dépendance d'exécution).",
   "scripts": {
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
-    "serve": "python3 -m http.server 8000"
+    "serve": "python3 -m http.server 8000",
+    "lint": "eslint",
+    "check": "npm run lint && npm test"
   },
   "devDependencies": {
+    "eslint": "9.39.5",
+    "globals": "17.15.0",
     "playwright": "1.63.0"
   },
   "license": "MIT"
