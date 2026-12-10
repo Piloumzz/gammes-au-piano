@@ -29,3 +29,9 @@ Ouvrir `index.html` dans un navigateur récent (Chrome, Edge, Firefox, Safari). 
 - Le quiz vérifie les notes, pas les doigts.
 - Doigtés d'arpèges, des modes et de certaines mineures (Mi♭/Ré♯, Si♭) : non fournis, à voir avec un enseignant.
 - Étiquettes du clavier d'ordinateur : devinées d'après la langue du navigateur, puis corrigées à la première frappe de chaque touche (ou d'emblée sur Chrome et Edge via l'API Keyboard).
+
+## Licence
+
+Code sous licence MIT (voir [LICENSE](LICENSE)).
+
+La police embarquée est un sous-ensemble de [Noto Music](https://github.com/notofonts/music), Copyright 2022 The Noto Project Authors, sous SIL Open Font License 1.1 (voir [OFL.txt](OFL.txt)).
