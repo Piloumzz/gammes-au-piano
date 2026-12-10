@@ -21,7 +21,7 @@ export default [
     rules: { "no-undef": "error", "no-unused-vars": "error" },
   },
   {
-    files: ["tests/**/*.js", "eslint.config.js"],
+    files: ["tests/**/*.js", "tools/**/*.mjs", "eslint.config.js"],
     languageOptions: { ecmaVersion: 2023, sourceType: "module", globals: { ...globals.node, ...globals.browser } },
     rules: { "no-undef": "error", "no-unused-vars": "error" },
   },

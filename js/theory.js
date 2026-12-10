@@ -5,6 +5,7 @@ export const NAT = [0, 2, 4, 5, 7, 9, 11];
 export const FR = { C: "Do", D: "Ré", E: "Mi", F: "Fa", G: "Sol", A: "La", B: "Si" };
 export const COL = ["#FF9F0A", "#FF6B4A", "#FF375F", "#BF5AF2", "#0A84FF", "#40C8E0", "#30D158", "#98A2B3"];
 export const FUNC_COL = { T: "#5E5CE6", S: "#34C759", D: "#FF453A" };
+export const FUNC_INK = { T: "#fff", S: "#111", D: "#111" }; // texte posé sur FUNC_COL : contraste ≥ 4,5:1
 export const FUNC_NAME = { T: "Tonique", S: "Sous-dominante", D: "Dominante" };
 export const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
 export const isBlack = (m) => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);

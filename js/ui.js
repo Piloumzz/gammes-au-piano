@@ -99,7 +99,7 @@ export function renderHead() {
 export function initControls() {
   // .transport : simple regroupement sur ordinateur (display:contents), barre fixe en bas d'écran sur téléphone
   $("#controls").innerHTML = `
-    <div class="transport" id="transport">
+    <div class="transport" id="transport" role="region" aria-label="Lecture et tempo">
       <div class="tp-main">
         <button type="button" class="play" data-act="main" id="bMain"></button>
         <button type="button" class="icon-btn" data-act="restart" id="bRestart">${ICON.restart}</button>
@@ -225,7 +225,7 @@ export function renderRight() {
   else {
     const chords = set.map((ch) => {
       const on = S.acc === "free" && Math.min(S.freeIdx, set.length - 1) === ch.idx;
-      return `<button type="button" class="chord" data-act="chord" data-idx="${ch.idx}" data-fid="c${ch.idx}" aria-pressed="${on}" style="--f:${FUNC_COL[ch.func]}" title="${FUNC_NAME[ch.func]}" aria-label="${ch.numeral}, ${nm(ch.root)}${ch.sym}, ${FUNC_NAME[ch.func]}"><b>${ch.numeral}</b><span>${nm(ch.root)}${ch.sym}</span></button>`;
+      return `<button type="button" class="chord" data-act="chord" data-idx="${ch.idx}" data-fid="c${ch.idx}" aria-pressed="${on}" style="--f:${FUNC_COL[ch.func]}" title="${FUNC_NAME[ch.func]}" aria-label="${ch.numeral} ${nm(ch.root)}${ch.sym}, ${FUNC_NAME[ch.func]}"><b>${ch.numeral}</b> <span>${nm(ch.root)}${ch.sym}</span></button>`;
     }).join("");
     body = `${seg("acc", "Accompagnement", [["off", "Aucun"], ["simple", "I IV V"], ["degree", "Degrés"], ["free", "Libre"]])}
       <div class="chords" role="group" aria-label="Accords de la gamme">${chords}</div>
@@ -262,17 +262,17 @@ export function renderAnatomy() {
   const cell = (n, inner) => `<div class="c${n.i === S.step ? " on" : ""}">${inner}</div>`;
   const head = (t) => `<div class="h">${t}</div>`;
   const ivName = D.arp ? (x) => IV_NAME[x] || String(x) : STEP_NAME;
-  let h = head("Degré") + seg2.map((n) => cell(n, `<span class="dg" style="color:${COL[n.c]}">${n.label}</span>`)).join("");
+  let h = head("Degré") + seg2.map((n) => cell(n, `<span class="dg" style="--c:${COL[n.c]}">${n.label}</span>`)).join("");
   h += head(D.both ? "Note MD" : "Note") + seg2.map((n) => cell(n, `<span class="nm">${nm(n.sp)}</span>`)).join("");
   if (D.both) h += head("Note MG") + seg2.map((n) => cell(n, `<span class="nm">${nm(n.lh.sp)}</span>${D.contrary ? `<span class="xs">${n.lh.label}</span>` : ""}`)).join("");
   h += head(D.arp ? "Intervalle" : "Écart") + seg2.map((n, t) => cell(n, `<span class="xs">${t === 0 ? "" : ivName(Math.abs(n.midi - seg2[t - 1].midi))}</span>`)).join("");
-  if (D.accOn) h += head("Accord") + seg2.map((n) => { const v = D.vseq[n.i]; return cell(n, v ? `<span class="ch" style="color:${FUNC_COL[v.ch.func]}">${v.ch.numeral}</span><span class="xs">${nm(v.ch.root)}${v.ch.sym}</span>` : ""); }).join("");
+  if (D.accOn) h += head("Accord") + seg2.map((n) => { const v = D.vseq[n.i]; return cell(n, v ? `<span class="ch" style="--c:${FUNC_COL[v.ch.func]}">${v.ch.numeral}</span><span class="xs">${nm(v.ch.root)}${v.ch.sym}</span>` : ""); }).join("");
   if (D.hasF) h += head(D.mainHand === "right" ? "Doigté MD" : "Doigté MG") + seg2.map((n) => cell(n, `<span class="fg">${n.f ?? ""}</span>`)).join("");
   if (D.hasLF) h += head("Doigté MG") + seg2.map((n) => cell(n, `<span class="fg">${n.lh.f ?? ""}</span>`)).join("");
   if (S.mode === "quiz" && Q.rhythm && Q.devs.length) h += head("Timing") + seg2.map((n) => {
     const d = Q.devs[n.i]; if (d == null) return cell(n, "");
     const ms = Math.round(d * 1000), ok = Math.abs(d) <= Q.rhythm.tol;
-    return cell(n, `<span class="xs" style="color:${ok ? "var(--good)" : "var(--warn)"}">${ms > 0 ? "+" : ""}${ms}</span>`);
+    return cell(n, `<span class="xs ${ok ? "ok" : "bad"}">${ms > 0 ? "+" : ""}${ms}</span>`);
   }).join("");
   setHTML($("#anat"), `<div class="anat" style="grid-template-columns:auto repeat(${seg2.length},minmax(44px,1fr))">${h}</div>`);
 }

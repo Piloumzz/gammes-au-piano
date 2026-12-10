@@ -61,9 +61,9 @@
 
     <section class="card panel" aria-label="Informations sur la gamme">
       <div class="panel-head"><div id="panelTabs"></div><span id="panelInfo"></span></div>
-      <div class="panel-body">
-        <div id="anatBox"><div class="scroll-x" id="anat"></div></div>
-        <div class="staff scroll-x" id="staff" hidden></div>
+      <div class="panel-body" tabindex="0" role="region" aria-label="Contenu du panneau">
+        <div id="anatBox"><div class="scroll-x" id="anat" tabindex="0" role="region" aria-label="Anatomie de la gamme, défilement horizontal"></div></div>
+        <div class="staff scroll-x" id="staff" tabindex="0" role="region" aria-label="Portée, défilement horizontal" hidden></div>
         <div id="desc" hidden></div>
       </div>
     </section>

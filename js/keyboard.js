@@ -3,7 +3,7 @@ import { $, restart } from "./dom.js";
 import { pcLetters } from "./input.js";
 import { Q, press } from "./quiz.js";
 import { D, S, currentChord, nm, phaseBounds } from "./state.js";
-import { COL, FUNC_COL, isBlack, notesOf, stepNotes } from "./theory.js";
+import { COL, FUNC_COL, FUNC_INK, isBlack, notesOf, stepNotes } from "./theory.js";
 import { clamp } from "./util.js";
 
 /* ---------- Clavier SVG ---------- */
@@ -136,12 +136,13 @@ export function renderKeyboard() {
     K.fill.style.opacity = c ? 0.95 : tr ? (K.black ? 0.6 : 0.34) : 0;
     if (tones.has(midi)) {
       K.tint.setAttribute("display", ""); K.tint.setAttribute("fill", fcol); K.tint.setAttribute("fill-opacity", K.black ? 0.6 : 0.32);
-      K.chip.setAttribute("display", ""); K.chipR.setAttribute("fill", fcol); K.chipT.textContent = tones.get(midi);
+      K.chip.setAttribute("display", ""); K.chipR.setAttribute("fill", fcol); K.chipT.setAttribute("fill", FUNC_INK[ch.ch.func]); K.chipT.textContent = tones.get(midi);
       if (chordChanged) { restart(K.tint, "rise"); restart(K.chip, "pop"); }
     } else { K.tint.setAttribute("display", "none"); K.chip.setAttribute("display", "none"); }
     K.dot.setAttribute("display", a && !l ? "" : "none");
     if (a) K.dot.setAttribute("fill", COL[a.c]);
     K.lab.textContent = l ? l.label : "";
+    if (K.black) K.lab.setAttribute("fill", c ? "#111" : "#fff");
     K.lab.style.opacity = c ? 1 : 0.75;
     K.letter.textContent = letters.get(midi) || "";
     K.hint.setAttribute("display", hints.has(midi) ? "" : "none");
@@ -180,7 +181,7 @@ export function renderKeyboard() {
       const g = el("g", { transform: `translate(${k.cx} ${k.black ? 77 : 94})` }, KB.pillG);
       const gi = el("g", { class: "pop" }, g);
       const rect = el("rect", { x: -w / 2, y: -10, width: w, height: 20, rx: 10, fill: COL[n.c] }, gi);
-      const tx = el("text", { x: 0, y: 4, "text-anchor": "middle", class: "mono", "font-size": 11, "font-weight": 600, fill: "#fff" }, gi);
+      const tx = el("text", { x: 0, y: 4, "text-anchor": "middle", class: "mono", "font-size": 11, "font-weight": 600, fill: "#111" }, gi);
       tx.textContent = name;
       p = { g, rect }; KB.pills.set(key, p);
     }
@@ -198,7 +199,7 @@ export function renderKeyboard() {
         const g = el("g", { class: "rise" }, KB.bracket);
         el("path", { d: `M${p},304 v6 H${m} v-6`, fill: "none", stroke: fcol, "stroke-width": 2.5, "stroke-linejoin": "round" }, g);
         el("rect", { x: cxm - w / 2, y: 316, width: w, height: 28, rx: 14, fill: fcol }, g);
-        el("text", { x: cxm, y: 334, "text-anchor": "middle", class: "mono", "font-size": 13, "font-weight": 600, fill: "#fff" }, g).textContent = label;
+        el("text", { x: cxm, y: 334, "text-anchor": "middle", class: "mono", "font-size": 13, "font-weight": 600, fill: FUNC_INK[ch.ch.func] }, g).textContent = label;
       }
     }
   }
