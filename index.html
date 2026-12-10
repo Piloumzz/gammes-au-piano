@@ -1712,6 +1712,9 @@ window.addEventListener("resize", () => {
 });
 
 initControls(); derive(); renderAll(); renderAppBtns();
+// Point d'accès pour les tests automatisés (lecture de l'état et actions de haut niveau).
+window.__app = Object.freeze({ get S() { return S; }, get D() { return D; }, get Q() { return Q; }, get MIDI() { return MIDI; }, SCALES,
+  update, press, onMidi, stepNotes, nm, renderInputs, evTime, ensureAudio, arpDegs });
 </script>
 </body>
 </html>

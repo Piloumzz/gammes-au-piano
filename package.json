@@ -1,0 +1,14 @@
+{
+  "name": "gammes-au-piano",
+  "private": true,
+  "type": "module",
+  "description": "Entraînement aux gammes et arpèges au piano (application web sans dépendance d'exécution).",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "serve": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  },
+  "license": "MIT"
+}
