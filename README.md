@@ -4,6 +4,17 @@ Application web d'entraînement aux gammes et arpèges au piano : un seul fichie
 
 Ouvrir `index.html` dans un navigateur récent (Chrome, Edge, Firefox, Safari). Le MIDI demande Chrome ou Edge.
 
+## Installer comme une application
+
+L'application est une PWA : manifeste, icônes et service worker (fonctionnement hors ligne après la première visite).
+
+- **Chrome / Edge (ordinateur, Android)** : bouton **Installer** en haut à droite. L'app s'ouvre ensuite dans sa propre fenêtre, sans barre d'adresse.
+- **iPhone / iPad** : Safari, **Partager**, puis **Sur l'écran d'accueil**.
+- **Plein écran** : bouton à côté de « Installer » (Échap pour sortir).
+
+L'installation exige une page servie en **https** : elle ne fonctionne pas depuis un fichier ouvert localement. Pour la publier gratuitement avec GitHub Pages (dépôt public) : Settings, Pages, « Deploy from a branch », branche `main`, dossier `/`.
+Pour tester en local : `python3 -m http.server`, puis http://localhost:8000.
+
 ## Fonctions
 
 - **Gammes** : majeure, mineures naturelle, harmonique et mélodique, modes (dorien, phrygien, lydien, mixolydien, locrien), pentatoniques, blues, chromatique, par tons. Orthographe musicale exacte (enharmoniques, armures, doubles altérations).

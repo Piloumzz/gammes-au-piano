@@ -7,6 +7,13 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#e8ecf4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#06080f" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Entraînement aux gammes et arpèges au piano : clavier animé, doigtés, mains ensemble, quiz en rythme, MIDI.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gammes">
 <style>
 /* Police embarquée : sous-ensemble de Noto Music. Copyright 2022 The Noto Project Authors
    (https://github.com/notofonts/music). Licence SIL Open Font License 1.1, voir OFL.txt. */
@@ -100,6 +107,22 @@ kbd{font:600 11px/1 var(--sans);display:inline-grid;place-items:center;min-width
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;letter-spacing:-.02em}
 .brand svg{width:26px;height:26px;flex-shrink:0}
 .top-segs{display:flex;gap:8px;flex-wrap:wrap}
+.top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.app-btns{display:flex;align-items:center;gap:6px}
+.app-btns:empty{display:none}
+.pill.install{background:var(--accent);color:#fff;font-weight:600;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--accent) 80%,transparent)}
+.pill.install:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
+.pill.square{width:30px;padding:0;justify-content:center}
+
+/* ----- Fenêtre d'aide à l'installation ----- */
+dialog.sheet{border:0;padding:20px 22px 18px;max-width:min(440px,calc(100vw - 32px));border-radius:var(--r-md);color:var(--fg);background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:var(--shadow)}
+dialog.sheet::backdrop{background:rgba(10,12,20,.35)}
+dialog.sheet[open]{animation:rise .35s var(--ease) both}
+dialog.sheet h2{font-size:18px;font-weight:700;letter-spacing:-.02em;margin-bottom:8px}
+dialog.sheet p{font-size:14px;line-height:1.5;color:var(--fg2);margin-top:8px}
+dialog.sheet p b{color:var(--fg)}
+dialog.sheet form{display:flex;justify-content:flex-end;margin-top:16px}
 
 /* ----- Contrôle segmenté ----- */
 .seg{position:relative;display:inline-flex;flex-wrap:wrap;padding:2px;border-radius:11px;background:var(--fill-2);isolation:isolate}
@@ -342,7 +365,10 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
       </svg>
       <span>Gammes au piano</span>
     </div>
-    <div class="top-segs" id="topSegs"></div>
+    <div class="top-right">
+      <div class="top-segs" id="topSegs"></div>
+      <div class="app-btns" id="appBtns"></div>
+    </div>
   </header>
 
   <aside class="col col-left" id="left" aria-label="Tonique et gamme"></aside>
@@ -373,6 +399,12 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 
   <aside class="col col-right" id="right" aria-label="Réglages"></aside>
 </div>
+
+<dialog class="sheet" id="installHelp" aria-labelledby="installTitle">
+  <h2 id="installTitle">Installer l'application</h2>
+  <div id="installBody"></div>
+  <form method="dialog"><button type="submit" class="pill">Compris</button></form>
+</dialog>
 <script>
 "use strict";
 /* ==========================================================================
@@ -1282,6 +1314,9 @@ const ICON = {
   shuffle: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h2.6c1.6 0 2.6.8 3.5 2.2l1.8 3.6c.9 1.4 1.9 2.2 3.5 2.2H17M3 14h2.6c1.3 0 2.2-.5 3-1.5M11.4 7.5c.8-1 1.7-1.5 3-1.5H17M14.8 3.8 17 6l-2.2 2.2M14.8 11.8 17 14l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   check: '<svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4 6.6 11.4 12.6 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   midi: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.5 5v6M10 5v6M13.5 5v6" stroke="currentColor" stroke-width="1.5"/></svg>',
+  install: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9M6.2 8.6 10 12.4l3.8-3.8M4 14.5v.8c0 .9.7 1.7 1.7 1.7h8.6c.9 0 1.7-.8 1.7-1.7v-.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  fs: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  fsExit: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5v4h-4M12.5 3.5v4h4M7.5 16.5v-4h-4M12.5 16.5v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   chev: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
@@ -1593,6 +1628,54 @@ function renderAll() {
   lastPhase = phaseBounds().en; renderStepAll(); syncThumbs();
 }
 
+/* ---------- Application installable (PWA) et plein écran ---------- */
+// L'installation exige une page servie en https (ou localhost) avec manifeste et service worker :
+// ouverte depuis un fichier local, la page reste utilisable mais ne peut pas s'installer.
+const APP = { prompt: null, installed: false };
+const STANDALONE_MQ = matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
+const isStandalone = () => STANDALONE_MQ.matches || navigator.standalone === true;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:")
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+// Chrome et Edge annoncent que la page est installable : on garde l'événement pour le déclencher depuis notre bouton.
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); APP.prompt = e; renderAppBtns(); });
+window.addEventListener("appinstalled", () => { APP.prompt = null; APP.installed = true; renderAppBtns(); });
+STANDALONE_MQ.addEventListener?.("change", renderAppBtns);
+document.addEventListener("fullscreenchange", renderAppBtns);
+async function install() {
+  if (APP.prompt) {
+    const ev = APP.prompt; APP.prompt = null;
+    ev.prompt();
+    const { outcome } = await ev.userChoice;
+    if (outcome === "accepted") APP.installed = true;
+    renderAppBtns(); return;
+  }
+  // Pas d'invite disponible (Safari, Firefox, fichier local, invite déjà refusée) : on explique comment faire.
+  const ua = navigator.userAgent, ff = /Firefox\//.test(ua) && !/Android/.test(ua);
+  let html;
+  if (location.protocol === "file:") html = `<p>La page est ouverte depuis un <b>fichier</b> : les navigateurs n'autorisent l'installation que pour une page publiée en <b>https</b>.</p>
+    <p>Publie le projet (par exemple avec GitHub Pages), ouvre son adresse dans <b>Chrome</b> ou <b>Edge</b>, puis reviens sur ce bouton.</p>`;
+  else if (isIOS()) html = `<p>Sur iPhone et iPad, dans <b>Safari</b> : bouton <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>.</p>
+    <p>L'application s'ouvrira ensuite en plein écran, sans barre d'adresse.</p>`;
+  else if (ff) html = `<p><b>Firefox</b> sur ordinateur ne sait pas installer les applications web. Ouvre cette page dans <b>Chrome</b> ou <b>Edge</b>.</p>
+    <p>En attendant, le bouton plein écran donne le même confort d'affichage.</p>`;
+  else html = `<p>Dans <b>Chrome</b> ou <b>Edge</b> : clique sur l'icône d'installation à droite de la barre d'adresse, ou ouvre le menu <b>⋮</b> et cherche <b>Installer</b>.</p>
+    <p>Si l'option n'apparaît pas, l'application est peut-être déjà installée, ou l'invite a été refusée récemment.</p>`;
+  $("#installBody").innerHTML = html;
+  $("#installHelp").showModal();
+}
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  else document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {});
+}
+function renderAppBtns() {
+  const box = $("#appBtns"); if (!box) return;
+  const showInstall = !isStandalone() && !APP.installed, fs = !!document.fullscreenElement;
+  const fsLabel = fs ? "Quitter le plein écran" : "Plein écran";
+  put(box, (showInstall ? `<button type="button" class="pill install" data-act="install" data-fid="install" title="Installer Gammes au piano comme une application">${ICON.install}<span>Installer</span></button>` : "")
+    + (document.fullscreenEnabled ? `<button type="button" class="pill square" data-act="fullscreen" data-fid="fs" aria-label="${fsLabel}" title="${fsLabel} (Échap pour sortir)">${fs ? ICON.fsExit : ICON.fs}</button>` : ""));
+}
+
 /* ---------- Événements délégués ---------- */
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-set],[data-toggle],[data-act],[data-fold]");
@@ -1607,6 +1690,8 @@ document.addEventListener("click", (e) => {
     else { stopPlayback(); S.step = -1; play(); }
   } else if (act === "random") randomTonic();
   else if (act === "midi") connectMidi();
+  else if (act === "install") install();
+  else if (act === "fullscreen") toggleFullscreen();
   else if (act === "chord") {
     const idx = +t.dataset.idx, set = phaseBounds().en === "down" ? D.Y : D.K, ch = set[idx];
     ensureAudio();
@@ -1626,7 +1711,7 @@ window.addEventListener("resize", () => {
   }, 150);
 });
 
-initControls(); derive(); renderAll();
+initControls(); derive(); renderAll(); renderAppBtns();
 </script>
 </body>
 </html>
