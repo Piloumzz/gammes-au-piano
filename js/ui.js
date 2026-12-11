@@ -248,7 +248,7 @@ export function renderRight() {
         <div class="field"><span>Octaves</span>${seg("oct", "Octaves", [[1, "1"], [2, "2"]])}</div>
         <div class="field"><span>Main</span>${seg("hand", "Main qui joue", [["right", "Droite"], ["left", "Gauche"], ["both", "Deux"]])}</div>
         ${D.both ? `<div class="field"><span>Mouvement</span>${seg("motion", "Mouvement des mains", [["parallel", "Parallèle"], ["contrary", "Contraire"]])}</div>` : ""}
-        <div class="field col"><span>Sens</span>${seg("dir", "Sens", [["up", "Montée"], ["down", "Descente"], ["both", "Aller-retour"]])}</div>
+        <div class="field stack"><span>Sens</span>${seg("dir", "Sens", [["up", "Montée"], ["down", "Descente"], ["both", "Aller-retour"]])}</div>
       </div>
     </section>
     <section class="${cardCls("chords")}">

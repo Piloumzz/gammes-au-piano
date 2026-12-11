@@ -219,7 +219,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .card h2{font-size:17px;font-weight:700;letter-spacing:-.02em}
 .foot{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--fg2)}
 .field{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-top:12px;font-size:14px}
-.field.col{flex-direction:column;align-items:flex-start}
+.field.stack{flex-direction:column;align-items:flex-start}
 .fields .field{margin:0;padding:9px 0;border-bottom:.5px solid var(--sep)}
 .fields .field:first-child{padding-top:0}
 .fields .field:last-child{border-bottom:0;padding-bottom:0}

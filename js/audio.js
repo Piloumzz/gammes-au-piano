@@ -53,7 +53,7 @@ async function loadSample(m) {
   const x = buf.getChannelData(0);
   let peak = 0;
   for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > peak) peak = v; }
-  // Saute le silence de remplissage de l'encodeur MP3 : l'attaque doit tomber sur l'instant programmé.
+  // Démarre sur l'attaque (silence résiduel : 0 à 6 ms sous Chromium, plus si le décodeur ne retire pas le délai de l'encodeur MP3).
   const lim = Math.min(x.length, Math.round(0.1 * buf.sampleRate)), th = 0.02 * peak;
   let i = 0; while (i < lim && Math.abs(x[i]) < th) i++;
   const offset = Math.max(0, i / buf.sampleRate - 0.002);
