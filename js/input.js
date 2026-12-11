@@ -5,6 +5,7 @@ import { renderKeyboard } from "./keyboard.js";
 import { pause, play } from "./player.js";
 import { Q, press, release, resetQuiz, startRhythm } from "./quiz.js";
 import { D, S } from "./state.js";
+import { STAGE, keepAwake, setStage } from "./stage.js";
 import { renderInputs, renderStepAll } from "./ui.js";
 import { clamp } from "./util.js";
 
@@ -44,8 +45,21 @@ export async function connectMidi() {
   } catch (e) { MIDI.status = "Accès MIDI refusé (" + (e.name || "erreur") + ")."; MIDI.ok = false; renderInputs(); }
 }
 // Note-on : frappe (avec sa vélocité) ; note-off, ou note-on de vélocité nulle : relâchement (legato).
+// Pédale de sustain (contrôleur 64) : relance un essai sans lâcher le clavier. Hystérésis (enfoncée à 64,
+// relevée sous 40) : une demi-pédale qui oscille autour du seuil ne déclenche pas plusieurs fois.
+let pedalDown = false;
+export function pedalAction() {
+  if (S.mode === "listen") return S.playing ? pause() : play();
+  startRhythm(); // en quiz : (re)lance un essai en rythme, même s'il y en a un en cours
+}
 export function onMidi(ev) {
   const [st, n, v] = ev.data, cmd = st & 0xf0;
+  if (cmd === 0xb0 && n === 64) {
+    if (v >= 64 && !pedalDown) { pedalDown = true; if (S.pedal && !CAL.active) { keepAwake(); pedalAction(); } }
+    else if (v < 40) pedalDown = false;
+    return;
+  }
+  if (cmd === 0x90 && v > 0) keepAwake();
   if (cmd === 0x90 && v > 0) { if (CAL.active) calTap(ev.timeStamp); else press(n, "midi", ev.timeStamp, v); }
   else if (cmd === 0x80 || (cmd === 0x90 && v === 0)) release(n, ev.timeStamp);
 }
@@ -58,6 +72,7 @@ export const typing = (t) => t && ((t.tagName === "INPUT" && t.type !== "range")
 export const OWN_SPACE = 'button,a[href],select,summary,[role="button"],[role="switch"],[role="tab"],[role="checkbox"]';
 function onKeyDown(e) {
   const tgt = e.target instanceof Element ? e.target : null;
+  if (e.key === "Escape" && STAGE.on && !document.querySelector("dialog[open]")) { e.preventDefault(); setStage(false); return; }
   if (CAL.active) { // calibration : toute touche est une frappe, sauf Échap qui ferme la fenêtre
     if (e.key !== "Escape" && e.key !== "Tab") { e.preventDefault(); if (!e.repeat) calTap(e.timeStamp); }
     return;

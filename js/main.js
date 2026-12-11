@@ -1,16 +1,17 @@
 // Point d'entrée : événements délégués, redimensionnement, démarrage.
-import { ensureAudio, evTime, playChord, sampleCount } from "./audio.js";
+import { click, ensureAudio, evTime, playChord, sampleCount, tone } from "./audio.js";
 import { chooseBackup, exportBackup, importBackup } from "./backup.js";
 import { CAL, applyCalibration, calTap, finishCalibration, initCalibration, openCalibration, renderCal, startCalibration, stopCalibration } from "./calib.js";
 import { $, isMobile } from "./dom.js";
 import { MIDI, connectMidi, initInput, mainAction, onMidi } from "./input.js";
+import { STAGE, initStage, setStage, wakeActive } from "./stage.js";
 import { KB, buildKeyboard, renderKeyboard } from "./keyboard.js";
 import { play, stopPlayback } from "./player.js";
 import { initPwa, install, toggleFullscreen } from "./pwa.js";
 import { Q, press, randomTonic, resetQuiz, startRhythm } from "./quiz.js";
 import { D, S, STATS, derive, nm, phaseBounds } from "./state.js";
 import { SCALES, arpDegs, stepNotes } from "./theory.js";
-import { THUMB, initControls, placeTransport, renderAll, renderInputs, renderLeft, renderRight, renderStepAll, syncThumbs, update } from "./ui.js";
+import { THUMB, applyVolumes, initControls, placeTransport, renderAll, renderInputs, renderLeft, renderRight, renderStepAll, syncThumbs, update } from "./ui.js";
 
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-set],[data-toggle],[data-act],[data-fold]");
@@ -27,6 +28,7 @@ document.addEventListener("click", (e) => {
   else if (act === "midi") connectMidi();
   else if (act === "install") install();
   else if (act === "fullscreen") toggleFullscreen();
+  else if (act === "stage") setStage(!STAGE.on);
   else if (act === "closeDialog") t.closest("dialog")?.close();
   else if (act === "tempoUp") { update({ bpm: Math.min(200, S.bpm + 4) }); startRhythm(); }
   else if (act === "calib") openCalibration();
@@ -55,9 +57,27 @@ window.addEventListener("resize", () => {
   }, 150);
 });
 
+// Volumes : le curseur met à jour sa valeur sans redessiner la carte (le glisser n'est pas interrompu) ;
+// au relâchement, un exemple sonore sur le bus concerné.
+document.addEventListener("input", (e) => {
+  const t = e.target.closest?.("[data-vol]"); if (!t) return;
+  const v = Number(t.value);
+  t.style.setProperty("--p", v + "%"); t.nextElementSibling.textContent = v;
+  update({ [t.dataset.vol]: v });
+});
+document.addEventListener("change", (e) => {
+  const k = e.target.closest?.("[data-vol]")?.dataset.vol; if (!k) return;
+  const c = ensureAudio(); if (!c) return;
+  if (k === "volMetro") click(c.currentTime + 0.02, true);
+  else if (k === "volPiano") tone(60, 0.6, 0.8);
+  else if (D.tonicV) playChord(D.tonicV, 0.8);
+  renderRight();
+});
+// Mode pupitre : la largeur du clavier change sans redimensionnement de fenêtre, on le reconstruit.
+STAGE.onChange = () => { KB.lo = null; buildKeyboard(); renderKeyboard(); renderStepAll(); syncThumbs(); };
 $("#importFile").addEventListener("change", (e) => { importBackup(e.target.files[0]); e.target.value = ""; });
-initInput(); initCalibration(); initControls(); derive(); renderAll(); initPwa();
+initInput(); initCalibration(); initStage(); initControls(); derive(); applyVolumes(); renderAll(); initPwa();
 // Point d'accès pour les tests automatisés, exposé uniquement sous un navigateur piloté (WebDriver, Playwright).
 if (navigator.webdriver) window.__app = Object.freeze({ get S() { return S; }, get D() { return D; }, get Q() { return Q; }, get MIDI() { return MIDI; },
   get STATS() { return STATS; }, CAL, calTap, finishCalibration, SCALES,
-  update, press, onMidi, stepNotes, nm, renderInputs, evTime, ensureAudio, arpDegs, sampleCount });
+  update, press, onMidi, stepNotes, nm, renderInputs, evTime, ensureAudio, arpDegs, sampleCount, STAGE, setStage, wakeActive });

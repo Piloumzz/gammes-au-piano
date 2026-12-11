@@ -10,6 +10,8 @@ JavaScript natif en modules ES, aucune dépendance à l'exécution, aucune donn�
 
 ![Bureau, thème clair : La mineure harmonique, deux mains, grand-portée](docs/screenshots/bureau-clair.png)
 
+![Mode pupitre : note suivante, doigté et retour « dans le temps » en très gros, lisibles depuis le clavier](docs/screenshots/pupitre.png)
+
 | Essai en rythme au clavier MIDI (thème sombre) | Téléphone |
 |---|---|
 | ![Résultat d'un essai : écart moyen, vélocité, legato, proposition de monter le tempo](docs/screenshots/essai-rythme-sombre.png) | <img src="docs/screenshots/telephone.png" alt="Vue téléphone" width="260"> |
@@ -30,7 +32,7 @@ construit comme je voudrais qu'un logiciel le soit :
 - **Supply chain** : zéro dépendance livrée à l'utilisateur ; outils de développement épinglés à la version exacte,
   `package-lock.json` versionné, `npm audit` en CI, actions GitHub épinglées par SHA de commit, jeton CI en lecture
   seule. Les échantillons audio tiers sont tracés (source, licence, transformation exacte).
-- **Tests qui attaquent l'appli** : 30 tests (unitaires `node:test` et bout en bout Playwright), dont un import de
+- **Tests qui attaquent l'appli** : 37 tests (unitaires `node:test` et bout en bout Playwright), dont un import de
   sauvegarde contenant une clé `__proto__`, un `localStorage` corrompu, un nom MIDI contenant du HTML, l'absence de
   violation CSP, le fonctionnement hors ligne, et un audit d'accessibilité axe-core sur quatre formats d'écran.
 - **Mesure plutôt qu'impression** : le timing du quiz est mesuré sur l'horloge audio, pas sur celle du thread
@@ -58,6 +60,15 @@ pouvoir être expliqués et défendus, pas seulement livrés.
 - **Quiz** : notes justes, puis essai en rythme avec décompte : écart moyen au temps, « tu presses / tu traînes »,
   au MIDI vélocité moyenne et régularité, pourcentage de notes liées. Un essai propre propose de monter le tempo
   (+4 bpm), le record de tempo propre est conservé par tonalité.
+- **Jouer à l'instrument** :
+  - *mode pupitre* : plein écran, réglages masqués, note suivante, doigté et avancement en très gros, lisibles à
+    70 cm ; Échap pour sortir ;
+  - *mains libres* au MIDI : la pédale de sustain lance ou relance un essai en rythme ; rejouer la tonique relance un
+    essai libre terminé ;
+  - *retour en direct* à chaque note : « dans le temps », « en avance 40 ms », « en retard 60 ms », et flash rouge sur
+    le bord de l'écran à chaque fausse note ;
+  - décompte géant au-dessus du clavier, écran maintenu allumé (API Wake Lock, si le navigateur la propose) ;
+  - volumes séparés : piano, accords, métronome.
 - **Calibration de la latence** : on tape sur 12 clics, la médiane des écarts devient la compensation.
 - **Progression** : enregistrée localement, exportable et réimportable en JSON ; tirage au hasard pondéré vers les
   tonalités non maîtrisées.
@@ -99,7 +110,9 @@ Les mises à jour arrivent seules : le service worker passe par le réseau d'abo
 - Le quiz vérifie les notes et le rythme, pas les doigts.
 - Doigtés d'arpèges, des modes et de certaines mineures (Mi♭/Ré♯, Si♭) : non fournis, à valider avec un enseignant.
 - Performance non mesurée sur un téléphone d'entrée de gamme réel (seulement en émulation).
-- À 1280×720 la colonne de droite défile (le bas de la carte « Jouer avec »).
+- Pas de MIDI sur iPhone et iPad (Safari ne le propose pas) : l'appli le signale, il reste l'écran tactile.
+- La portée est un schéma coloré, pas une partition gravée (pas de hampes ni de mesures).
+- Sur ordinateur, la colonne de droite défile pour atteindre « Jouer avec » et « Volumes ».
 
 ## Licences
 

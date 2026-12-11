@@ -10,14 +10,17 @@ export const DEFAULTS = {
   sound: true, loop: false, help: true, acc: "simple", hand: "right", motion: "parallel", ex: "scale", sev: false, freeIdx: 0,
   enh: "auto", metro: false, countin: true, panel: "anat", pckeys: true, midiEcho: true,
   latency: 0, // ms soustraites des écarts mesurés en quiz (calibration)
-  fold: { scale: true, chords: true, inputs: true }, // cartes repliées sur téléphone
+  pedal: true, // pédale de sustain MIDI : relance un essai en rythme (mains libres)
+  wake: true, // empêche la mise en veille de l'écran pendant l'utilisation
+  volPiano: 80, volAcc: 80, volMetro: 80, // volumes 0 à 100 (80 = niveau d'origine)
+  fold: { scale: true, chords: true, inputs: true, vol: true }, // cartes repliées sur téléphone
 };
 // Valeurs admises : un réglage hors liste (ancienne version, édition manuelle, fichier modifié) revient au défaut.
 export const ENUMS = {
   oct: [1, 2], dir: ["up", "down", "both"], mode: ["listen", "quiz"], nota: ["fr", "en"], acc: ["off", "simple", "degree", "free"],
   hand: ["right", "left", "both"], motion: ["parallel", "contrary"], ex: ["scale", "arp"], enh: ["sharp", "auto", "flat"], panel: ["anat", "staff", "about"],
 };
-const FOLD_KEYS = ["tonic", "scale", "settings", "chords", "inputs"];
+const FOLD_KEYS = ["tonic", "scale", "settings", "chords", "inputs", "vol"];
 const isObj = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
 
 // Ne retient que les clés connues, du bon type, dans les bornes. Jamais d'exception : au pire, les défauts.
@@ -36,6 +39,7 @@ export function sanitizeSettings(s) {
   out.bpm = int(out.bpm, 30, 200, DEFAULTS.bpm);
   out.freeIdx = int(out.freeIdx, 0, 6, 0);
   out.latency = int(out.latency, -300, 300, 0);
+  for (const k of ["volPiano", "volAcc", "volMetro"]) out[k] = int(out[k], 0, 100, DEFAULTS[k]);
   return out;
 }
 

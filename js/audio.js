@@ -2,12 +2,23 @@
 /* ---------- Audio (Web Audio, programmé sur l'horloge audio) ---------- */
 export let AC = null, MASTER = null;
 export const VOICES = [];
+/* Trois bus de volume réglables séparément : notes (lecture et écho), accompagnement, métronome.
+   Volume 0-100, courbe quadratique (perçue à peu près linéaire), 80 = niveau d'origine. */
+export const BUS = { piano: null, acc: null, metro: null };
+const VOL = { piano: 80, acc: 80, metro: 80 };
+const gainOf = (v) => Math.pow(v / 80, 2);
+export function setVolumes(v) {
+  Object.assign(VOL, v);
+  if (!AC) return;
+  for (const k in BUS) if (BUS[k]) BUS[k].gain.setTargetAtTime(gainOf(VOL[k]), AC.currentTime, 0.02);
+}
 export function ensureAudio() {
   try {
     if (!AC) {
       AC = new (window.AudioContext || window.webkitAudioContext)();
       const comp = AC.createDynamicsCompressor();
       MASTER = AC.createGain(); MASTER.gain.value = 0.8; MASTER.connect(comp); comp.connect(AC.destination);
+      for (const k in BUS) { BUS[k] = AC.createGain(); BUS[k].gain.value = gainOf(VOL[k]); BUS[k].connect(MASTER); }
     }
     if (AC.state === "suspended") AC.resume();
     loadSamples();
@@ -67,7 +78,7 @@ export function loadSamples() {
   const worker = async () => { while (queue.length) { const m = queue.shift(); try { await loadSample(m); } catch { /* repli synthé */ } } };
   for (let k = 0; k < 4; k++) worker();
 }
-function sampled(midi, dur, vel, a) {
+function sampled(midi, dur, vel, a, out) {
   const s = SAMPLES.get(nearestSample(midi));
   if (!s) return false;
   const rate = Math.pow(2, (midi - nearestSample(midi)) / 12);
@@ -80,21 +91,21 @@ function sampled(midi, dur, vel, a) {
   const end = Math.min(rel + 0.6, a + (s.buf.duration - s.offset) / rate);
   g.gain.setValueAtTime(level, a);
   g.gain.setValueAtTime(level, rel); g.gain.setTargetAtTime(1e-4, rel, 0.09);   // étouffoir
-  src.connect(lp); lp.connect(g); g.connect(MASTER);
+  src.connect(lp); lp.connect(g); g.connect(out);
   src.start(a, s.offset); src.stop(end);
   VOICES.push({ start: a, end, nodes: [src] });
   if (VOICES.length > 300) prune();
   return true;
 }
 export const PARTIALS = [[1, 1, 1], [1.002, 0.35, 0.9], [2, 0.42, 0.7], [3, 0.22, 0.5], [4, 0.12, 0.38], [5, 0.07, 0.3], [6, 0.04, 0.24]];
-export function tone(midi, dur = 1.2, vel = 0.8, when) {
+export function tone(midi, dur = 1.2, vel = 0.8, when, bus = "piano") {
   if (!AC || !MASTER) return;
-  const a = Math.max(when ?? AC.currentTime, AC.currentTime);
-  if (sampled(midi, dur, vel, a)) return;
+  const a = Math.max(when ?? AC.currentTime, AC.currentTime), out = BUS[bus] || MASTER;
+  if (sampled(midi, dur, vel, a, out)) return;
   const f0 = 440 * Math.pow(2, (midi - 69) / 12), len = Math.max(dur, 0.5) + 0.7, peak = 0.24 * vel;
   const g = AC.createGain(), lp = AC.createBiquadFilter();
   lp.type = "lowpass"; lp.frequency.value = Math.min(9000, 8 * f0); lp.Q.value = 0.4;
-  g.connect(lp); lp.connect(MASTER);
+  g.connect(lp); lp.connect(out);
   g.gain.setValueAtTime(1e-4, a); g.gain.linearRampToValueAtTime(peak, a + 0.006);
   g.gain.exponentialRampToValueAtTime(0.4 * peak, a + 0.3); g.gain.exponentialRampToValueAtTime(1e-4, a + len);
   const nodes = [];
@@ -109,13 +120,13 @@ export function tone(midi, dur = 1.2, vel = 0.8, when) {
   VOICES.push({ start: a, end: a + len + 0.05, nodes });
   if (VOICES.length > 300) prune();
 }
-export function playChord(v, dur, when) { const t0 = when ?? (AC ? AC.currentTime : 0); v.tones.forEach((t, k) => tone(t.midi, dur, 0.5, t0 + 0.018 * k)); }
+export function playChord(v, dur, when) { const t0 = when ?? (AC ? AC.currentTime : 0); v.tones.forEach((t, k) => tone(t.midi, dur, 0.5, t0 + 0.018 * k, "acc")); }
 export function click(when, accent) {
   if (!AC || !MASTER) return;
   const o = AC.createOscillator(), g = AC.createGain();
   o.type = "triangle"; o.frequency.value = accent ? 1760 : 1245;
   g.gain.setValueAtTime(1e-4, when); g.gain.linearRampToValueAtTime(accent ? 0.5 : 0.3, when + 0.002);
   g.gain.exponentialRampToValueAtTime(1e-4, when + 0.045);
-  o.connect(g); g.connect(MASTER); o.start(when); o.stop(when + 0.06);
+  o.connect(g); g.connect(BUS.metro || MASTER); o.start(when); o.stop(when + 0.06);
   VOICES.push({ start: when, end: when + 0.06, nodes: [o] });
 }

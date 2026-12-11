@@ -1,4 +1,5 @@
 // Rendu HTML et mise à jour centrale de l'état.
+import { setVolumes } from "./audio.js";
 import { IO } from "./backup.js";
 import { $, isMobile, put, restart, setHTML } from "./dom.js";
 import { KEYLBL, MIDI, pcShift } from "./input.js";
@@ -7,6 +8,7 @@ import { stopPlayback } from "./player.js";
 import { Q, resetQuiz } from "./quiz.js";
 import { D, S, STATS, derive, level, nm, phaseBounds, saveSettings, statKey, statKeyFor } from "./state.js";
 import { COL, FLAT_ORDER, FUNC_COL, FUNC_NAME, IV_NAME, NAT, SCALES, SHARP_ORDER, STEP_NAME, accStr, arpDegs, chooseTonic, formula } from "./theory.js";
+import { renderStage, syncWake, wakeSupported } from "./stage.js";
 import { esc } from "./util.js";
 
 /* ---------- Mise à jour centrale ---------- */
@@ -19,7 +21,10 @@ export const PARTIAL = {
   bpm: [], sound: ["sw"], metro: ["sw"], countin: ["sw"], loop: ["sw"], help: ["sw"],
   panel: ["panel"], pckeys: ["inputs"], midiEcho: ["inputs"], latency: ["inputs"], fold: ["left", "right"],
   acc: ["kb", "right", "panel"], sev: ["kb", "right", "panel"], freeIdx: ["kb", "right"],
+  pedal: ["inputs"], wake: ["inputs"], volPiano: [], volAcc: [], volMetro: [], // les curseurs se mettent à jour seuls
 };
+export const VOL_KEYS = { volPiano: "piano", volAcc: "acc", volMetro: "metro" };
+export const applyVolumes = () => setVolumes({ piano: S.volPiano, acc: S.volAcc, metro: S.volMetro });
 export function update(p) {
   const prev = { ...S };
   Object.assign(S, p);
@@ -27,6 +32,8 @@ export function update(p) {
   if ("scale" in p && p.scale !== prev.scale) S.freeIdx = 0;
   if (seqChanged || (("bpm" in p || "metro" in p) && Q.rhythm && !Q.done)) { stopPlayback(); resetQuiz(); S.step = -1; }
   derive(); saveSettings();
+  if (Object.keys(VOL_KEYS).some((k) => k in p)) applyVolumes();
+  if ("wake" in p) syncWake();
   const parts = new Set(); let full = false;
   for (const k in p) {
     if (p[k] === prev[k]) continue;
@@ -53,6 +60,7 @@ export const ICON = {
   install: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9M6.2 8.6 10 12.4l3.8-3.8M4 14.5v.8c0 .9.7 1.7 1.7 1.7h8.6c.9 0 1.7-.8 1.7-1.7v-.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   fs: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   fsExit: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5v4h-4M12.5 3.5v4h4M7.5 16.5v-4h-4M12.5 16.5v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  stage: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="9.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 13v3.5M6 17h8M6.5 6.5h7M6.5 9.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
   timer: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.6V11l2.2 1.6M8 2.8h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   chev: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
@@ -186,11 +194,15 @@ export function renderInputs() {
     ${open ? `<div class="chips">
       <button type="button" class="pill${MIDI.ok ? " on" : ""}" data-act="midi" data-fid="midi">${ICON.midi}<span>${MIDI.ok ? "MIDI connecté" : "Clavier MIDI"}</span></button>
       <button type="button" class="pill" data-act="calib" data-fid="calib" title="Calibrer la latence (quiz en rythme)">${ICON.timer}<span>Latence ${S.latency > 0 ? "+" : ""}${S.latency} ms</span></button>
-      ${MIDI.ok ? sw("midiEcho", "Son du synthé") : ""}
+      ${MIDI.ok ? sw("midiEcho", "Son de l'appli") : ""}
+      ${MIDI.ok ? sw("pedal", "Pédale : relancer") : ""}
       ${sw("pckeys", "Clavier de l'ordinateur")}
+      ${wakeSupported() ? sw("wake", "Écran toujours allumé") : ""}
     </div>
     ${S.pckeys ? `<div class="keys"><span>${["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK"].map(k).join("")}</span><span>${["KeyW", "KeyE", "KeyT", "KeyY", "KeyU"].map(k).join("")} noires</span><span>${k("KeyZ")}${k("KeyX")} octave${pcShift ? ` ${pcShift > 0 ? "+" : ""}${pcShift}` : ""}</span></div>` : ""}
-    ${MIDI.status ? `<p class="foot">${esc(MIDI.status)}</p>` : ""}` : ""}`);
+    ${MIDI.status ? `<p class="foot">${esc(MIDI.status)}</p>`
+      : !navigator.requestMIDIAccess ? `<p class="foot">Pas de MIDI dans ce navigateur (Safari, iPhone, iPad) : joue à l'écran ou au clavier d'ordinateur, ou utilise Chrome ou Edge sur ordinateur ou Android.</p>` : ""}
+    ${MIDI.ok && S.pedal ? `<p class="foot">Mains libres : pédale de sustain pour lancer un essai en rythme, tonique rejouée pour recommencer.</p>` : ""}` : ""}`);
 }
 export function renderLeft() {
   const groups = [...new Set(SCALES.map((s) => s.group))];
@@ -255,9 +267,16 @@ export function renderRight() {
       ${cardHead("chords", "Accords", D.chordsOk ? ACC_TXT[S.acc] : "Aucun", D.chordsOk ? sw("sev", "7e", blues) : "")}
       ${body}
     </section>
-    <section class="${cardCls("inputs")}" id="inputs"></section>`);
+    <section class="${cardCls("inputs")}" id="inputs"></section>
+    <section class="${cardCls("vol")}">
+      ${cardHead("vol", "Volumes", `${S.volPiano} · ${S.volAcc} · ${S.volMetro}`)}
+      ${folded("vol") ? "" : `<div class="fields">${volRow("volPiano", "Piano")}${volRow("volAcc", "Accords")}${volRow("volMetro", "Métronome")}</div>`}
+    </section>`);
   renderInputs();
 }
+const volRow = (k, l) => `<div class="field vol"><label for="${k}">${l}</label>`
+  + `<input type="range" id="${k}" data-vol="${k}" data-fid="${k}" min="0" max="100" step="5" value="${S[k]}" style="--p:${S[k]}%">`
+  + `<span class="val" aria-hidden="true">${S[k]}</span></div>`;
 export function renderPanel() {
   put($("#panelTabs"), seg("panel", "Panneau d'informations", [["anat", "Anatomie"], ["staff", "Portée"], ["about", "À propos"]]));
   $("#anatBox").hidden = S.panel !== "anat";
@@ -367,7 +386,7 @@ export function renderStepAll() {
   const ph = phaseBounds().en;
   if (ph !== lastPhase && D.sc.down && D.chordsOk) { renderRight(); syncThumbs(); } // mineure mélodique : accords de la descente
   lastPhase = ph;
-  renderHead(); renderKeyboard(); renderControls(); renderQuizBar(); renderAnatomy(); renderStaff();
+  renderHead(); renderKeyboard(); renderControls(); renderQuizBar(); renderAnatomy(); renderStaff(); renderStage(Q.done);
 }
 export function renderAll() {
   renderTop(); buildKeyboard(); renderLeft(); renderRight(); renderSwitches(); renderPanel();

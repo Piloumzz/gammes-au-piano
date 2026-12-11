@@ -3,6 +3,7 @@ import { rhythmStats, tempoStats, touchStats } from "./analysis.js";
 import { cancelVoices, click, ensureAudio, evTime, playChord, tone } from "./audio.js";
 import { flash, shake } from "./keyboard.js";
 import { startFrames, stopPlayback } from "./player.js";
+import { showLive, showMiss } from "./stage.js";
 import { D, S, STATS, level, saveStats, statKey, statKeyFor } from "./state.js";
 import { stepNotes } from "./theory.js";
 import { renderLeft, renderQuizBar, renderStepAll, update } from "./ui.js";
@@ -11,9 +12,9 @@ import { clamp } from "./util.js";
 /* ---------- Quiz ---------- */
 // got : notes déjà validées pour le pas en cours (mains ensemble) ; hit : leurs instants.
 // strokes : chaque note validée, avec vélocité et relâchement en MIDI (analyse de la frappe et du legato).
-const fresh = () => ({ errors: 0, done: false, times: [], devs: [], rhythm: null, result: null, got: [], hit: [], strokes: [] });
+const fresh = () => ({ errors: 0, done: false, doneAt: 0, times: [], devs: [], rhythm: null, result: null, got: [], hit: [], strokes: [] });
 export const Q = fresh();
-export function resetQuiz() { cancelVoices(); Object.assign(Q, fresh()); }
+export function resetQuiz() { cancelVoices(); Object.assign(Q, fresh()); showLive(null); }
 export function startRhythm() {
   const c = ensureAudio(); if (!c) return;
   stopPlayback(); resetQuiz(); S.step = -1;
@@ -24,7 +25,7 @@ export function startRhythm() {
   startFrames(); renderStepAll();
 }
 export function finishQuiz() {
-  Q.done = true; cancelVoices();
+  Q.done = true; Q.doneAt = performance.now(); cancelVoices();
   const r = { errors: Q.errors, time: Q.times.length > 1 ? Q.times[Q.times.length - 1] - Q.times[0] : 0,
     ...tempoStats(Q.times), ...(Q.rhythm && rhythmStats(Q.devs, Q.rhythm.tol)), touch: touchStats(Q.strokes) };
   // essai propre en rythme (0 erreur, ≥ 90 % des notes dans la tolérance) : on propose de monter le tempo
@@ -46,7 +47,14 @@ export function press(midi, src, ts, vel) {
   const echo = S.sound && (src !== "midi" || S.midiEcho);
   const amp = vel != null ? 0.3 + 0.7 * (vel / 127) : 0.8; // en MIDI, l'écho suit la vélocité
   if (S.mode !== "quiz") { if (echo) tone(midi, 1.3, amp); flash(midi); return; }
-  if (Q.done) return;
+  if (Q.done) {
+    // Mains libres : rejouer la note de départ (même nom au clavier MIDI ou d'ordinateur) relance un essai.
+    // Une seconde de garde après la fin : la dernière note d'un aller-retour est justement la tonique.
+    const first = stepNotes(D.seq[0]);
+    const again = first.includes(midi) || (src !== "click" && first.some((m) => (((m - midi) % 12) + 12) % 12 === 0));
+    if (!again || performance.now() - Q.doneAt < 1000) return;
+    resetQuiz(); S.step = -1;
+  }
   const tgt = D.seq[S.step + 1];
   if (!tgt) return;
   const need = stepNotes(tgt), left = need.filter((m) => !Q.got.includes(m));
@@ -68,7 +76,10 @@ export function press(midi, src, ts, vel) {
       if (S.sound && v && (!pv || pv.key !== v.key)) playChord(v, 2);
       Q.times.push(t);
       // écart au temps, diminué de la latence calibrée (entrée et réaction propres à l'appareil et au joueur)
-      if (Q.rhythm) Q.devs.push(t - (Q.rhythm.t0 + (S.step + 1) * Q.rhythm.beat) - S.latency / 1000);
+      if (Q.rhythm) {
+        const dev = t - (Q.rhythm.t0 + (S.step + 1) * Q.rhythm.beat) - S.latency / 1000;
+        Q.devs.push(dev); showLive(dev, Q.rhythm.tol);
+      }
       S.step++;
       if (S.step === D.last) finishQuiz();
     }
@@ -77,7 +88,7 @@ export function press(midi, src, ts, vel) {
   } else {
     Q.errors++;
     if (echo) tone(midi, 0.7, 0.45);
-    shake(midi);
+    shake(midi); showMiss();
   }
   renderStepAll();
 }

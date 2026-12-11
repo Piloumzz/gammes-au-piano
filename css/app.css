@@ -359,3 +359,65 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media(prefers-reduced-transparency:reduce){.glass,.card,.hero{background:var(--glass-strong);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* ----- Jouer à l'instrument : décompte, retour en direct, fausse note ----- */
+.kb-wrap{position:relative}
+#countIn{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:clamp(72px,14vh,150px);font-weight:800;
+  color:var(--accent-text);text-shadow:0 2px 24px color-mix(in srgb,var(--bg) 90%,transparent),0 0 2px var(--bg);min-width:0}
+#countIn:empty{display:none}
+.live{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;padding:3px 10px;border-radius:999px;background:var(--fill-2);white-space:nowrap}
+.live:empty{display:none}
+.live.ok{color:var(--good-text)}.live.early,.live.late,.live.miss{color:var(--warn-text)}
+.live.bump{animation:pop .25s var(--spring)}
+#missFx{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;
+  box-shadow:inset 0 0 0 10px rgba(255,59,48,.9),inset 0 0 140px 20px rgba(255,59,48,.45)}
+#missFx.on{opacity:1;animation:miss .45s ease-out forwards}
+@keyframes miss{0%{opacity:1}100%{opacity:0}}
+.rotate-hint{display:none;margin-top:8px;font-size:13px;color:var(--fg2);text-align:center}
+@media (orientation:portrait) and (max-width:699px){.rotate-hint{display:block}}
+.field.vol label{min-width:7.5em}
+.field.vol .val{min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums;color:var(--fg2)}
+.field.vol{flex-wrap:nowrap}
+
+/* ----- Mode pupitre : lisible à 70 cm, réglages masqués ----- */
+.stage-exit{display:none}
+#stage[hidden]{display:none}
+body.stage .topbar,body.stage .col-left,body.stage .col-right,body.stage .panel,body.stage .rotate-hint{display:none}
+body.stage .app{display:flex;flex-direction:column;height:100dvh}
+body.stage .col-center{display:flex;flex:1;min-height:0}
+body.stage .hero{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;padding:16px 22px}
+body.stage .stage-exit{display:inline-flex;position:absolute;top:14px;right:16px;z-index:2;gap:8px}
+body.stage .hero-head{padding-right:220px}
+body.stage #hTitle{font-size:clamp(22px,3.4vh,34px)}
+body.stage #hNotes{display:none}
+body.stage #live{display:none}
+#stage{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-top:6px}
+.st-next{display:flex;flex-direction:column;min-width:0}
+.st-lbl{font-size:clamp(13px,2vh,20px);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg2)}
+.st-note{font-size:clamp(64px,17vh,180px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.st-sub{font-size:clamp(18px,3.4vh,38px);font-weight:600;color:var(--fg2);min-height:1.2em}
+.st-side{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.st-step{font-size:clamp(22px,4.4vh,48px);font-weight:700;font-variant-numeric:tabular-nums}
+#stLive{font-size:clamp(18px,3.4vh,36px);padding:6px 16px}
+body.stage .kb-wrap{flex:1;min-height:0;display:flex;align-items:flex-end}
+body.stage #kb{max-height:calc(100dvh - 330px)}
+body.stage .controls{margin-top:10px}
+/* en cours d'essai, la consigne et la note suivante sont déjà en grand : seule la carte de résultat reste */
+body.stage .quizbar .best,body.stage .quizbar .qmsg{display:none}
+body.stage .quizbar:not(:has(.stats)){display:none}
+body.stage .kb-wrap{min-height:140px}
+@media (max-height:500px){
+  body.stage .hero{padding:8px 12px}
+  body.stage .hero-head{display:none}
+  body.stage .stage-exit{top:8px;right:10px}
+  #stage{flex-wrap:nowrap;margin-top:0;padding-right:190px}
+  .st-lbl{font-size:12px}
+  .st-note{font-size:clamp(36px,15vh,64px)}
+  .st-sub{font-size:16px}
+  .st-side{flex-direction:row;align-items:center}
+  .st-step{font-size:20px}
+  #stLive{font-size:15px;padding:4px 12px}
+  body.stage .kb-wrap{min-height:50dvh}
+  body.stage #kb{max-height:none;height:100%}
+  body.stage #switches{display:none}
+}

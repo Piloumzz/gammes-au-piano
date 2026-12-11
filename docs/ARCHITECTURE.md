@@ -41,6 +41,7 @@ framework, pas d'étape de build. Le navigateur résout lui-même le graphe de m
 | `input.js` | Clavier d'ordinateur (disposition détectée), Web MIDI | non |
 | `keyboard.js` | Clavier SVG, navigation au clavier (tabulation itinérante) | non |
 | `ui.js` | `update()` et tout le rendu HTML des cartes | non |
+| `stage.js` | Mode pupitre, retour en direct (avance/retard, fausse note), verrou d'écran allumé | non |
 | `calib.js`, `backup.js`, `pwa.js` | Calibration de latence, export/import, installation | non |
 
 Règle : **la logique qui peut se tromper sans navigateur vit dans un module pur**. C'est elle qui porte les tests
@@ -75,6 +76,19 @@ C'est la partie la plus délicate, et celle qui justifie le projet.
   transposé d'au plus ±1 demi-ton. Le début de chaque fichier est analysé pour démarrer la lecture sur l'attaque :
   mesuré sous Chromium, le silence résiduel va de 0 à 6 ms selon la note ; un décodeur qui ne retirerait pas le
   délai de l'encodeur MP3 en ajouterait davantage. Le recalage rend le résultat indépendant du décodeur.
+
+## Jouer à l'instrument
+
+- **Pédale** : contrôleur MIDI 64 avec hystérésis (enfoncée à 64, relevée sous 40), pour qu'une demi-pédale qui oscille
+  autour du seuil ne déclenche pas plusieurs relances.
+- **Relance par la tonique** : une seconde de garde après la fin de l'essai, parce que la dernière note d'un
+  aller-retour est justement la tonique.
+- **Volumes** : trois `GainNode` (notes, accords, métronome) devant le bus principal ; courbe quadratique. Le curseur
+  met à jour l'état sans redessiner sa carte, sinon le glisser serait interrompu à chaque valeur.
+- **Fausse note** : le flash est retiré par minuterie et non en fin d'animation, pour rester visible quand le système
+  demande de réduire les animations.
+- **Écran allumé** : `navigator.wakeLock` est demandé après un geste, relâché d'office quand l'onglet est masqué,
+  redemandé au retour.
 
 ## Persistance et confiance
 

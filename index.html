@@ -50,11 +50,14 @@
       <div class="hero-head">
         <h1 id="hTitle"></h1>
         <div class="head-right">
-          <span id="countIn" aria-live="assertive"></span>
+          <span class="live" id="live" aria-live="polite"></span>
           <div class="notes" id="hNotes"></div>
         </div>
       </div>
-      <div class="kb-wrap"><svg id="kb" role="group" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <button type="button" class="pill stage-exit" id="stageExit" data-act="stage">Quitter le pupitre <kbd>Échap</kbd></button>
+      <div id="stage" hidden></div>
+      <div class="kb-wrap"><svg id="kb" role="group" xmlns="http://www.w3.org/2000/svg"></svg><span id="countIn" aria-live="assertive"></span></div>
+      <p class="rotate-hint">Tourne le téléphone à l'horizontale : le clavier sera plus grand.</p>
       <div class="controls" id="controls"></div>
       <div class="quizbar" id="quizbar" aria-live="polite" hidden></div>
     </section>
@@ -83,6 +86,7 @@
   <div id="calibBody" aria-live="polite"></div>
   <div class="sheet-actions" id="calibActions"></div>
 </dialog>
+<div id="missFx" aria-hidden="true"></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 </body>
 </html>

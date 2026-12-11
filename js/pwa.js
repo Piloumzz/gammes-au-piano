@@ -49,6 +49,7 @@ export function renderAppBtns() {
   const box = $("#appBtns"); if (!box) return;
   const showInstall = !isStandalone() && !APP.installed, fs = !!document.fullscreenElement;
   const fsLabel = fs ? "Quitter le plein écran" : "Plein écran";
-  put(box, (showInstall ? `<button type="button" class="pill install" data-act="install" data-fid="install" title="Installer Gammes au piano comme une application">${ICON.install}<span>Installer</span></button>` : "")
+  const stage = `<button type="button" class="pill" data-act="stage" data-fid="stage" title="Mode pupitre : affichage en grand, lisible depuis le clavier">${ICON.stage}<span>Pupitre</span></button>`;
+  put(box, stage + (showInstall ? `<button type="button" class="pill install" data-act="install" data-fid="install" title="Installer Gammes au piano comme une application">${ICON.install}<span>Installer</span></button>` : "")
     + (document.fullscreenEnabled ? `<button type="button" class="pill square" data-act="fullscreen" data-fid="fs" aria-label="${fsLabel}" title="${fsLabel} (Échap pour sortir)">${fs ? ICON.fsExit : ICON.fs}</button>` : ""));
 }
