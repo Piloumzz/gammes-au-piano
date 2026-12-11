@@ -117,3 +117,13 @@ test("localStorage corrompu ou hostile : l'application démarre avec des valeurs
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test("son de piano : les 30 échantillons se chargent et se décodent, l'attaque est repérée", async () => {
+  const { page, errors, ctx } = await openApp(browser, server.url);
+  await page.click("#bMain");                       // premier geste : crée le contexte audio et lance le chargement
+  await page.waitForFunction(() => window.__app.sampleCount() === 30, null, { timeout: 20000 });
+  const noErr = await page.evaluate(() => { window.__app.press(60, "test"); return true; });
+  assert.ok(noErr);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

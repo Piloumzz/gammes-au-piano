@@ -4,7 +4,7 @@
    (revalidation HTTP, donc peu coûteuse) ; hors ligne ou si le réseau ne répond pas en 4 s, la copie en cache sert.
    Les échantillons audio, eux, ne changent jamais : cache d'abord.
    Seules les requêtes GET de la même origine passent par ici : rien de tiers n'est mis en cache. */
-const CACHE = "gammes-v2";
+const CACHE = "gammes-v3";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./css/app.css", "./fonts/music.woff2",
   "./js/main.js", "./js/util.js", "./js/dom.js", "./js/theory.js", "./js/state.js", "./js/audio.js", "./js/player.js",

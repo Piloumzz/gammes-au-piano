@@ -1,5 +1,5 @@
 // Point d'entrée : événements délégués, redimensionnement, démarrage.
-import { ensureAudio, evTime, playChord } from "./audio.js";
+import { ensureAudio, evTime, playChord, sampleCount } from "./audio.js";
 import { chooseBackup, exportBackup, importBackup } from "./backup.js";
 import { CAL, applyCalibration, calTap, finishCalibration, initCalibration, openCalibration, renderCal, startCalibration, stopCalibration } from "./calib.js";
 import { $, isMobile } from "./dom.js";
@@ -60,4 +60,4 @@ initInput(); initCalibration(); initControls(); derive(); renderAll(); initPwa()
 // Point d'accès pour les tests automatisés, exposé uniquement sous un navigateur piloté (WebDriver, Playwright).
 if (navigator.webdriver) window.__app = Object.freeze({ get S() { return S; }, get D() { return D; }, get Q() { return Q; }, get MIDI() { return MIDI; },
   get STATS() { return STATS; }, CAL, calTap, finishCalibration, SCALES,
-  update, press, onMidi, stepNotes, nm, renderInputs, evTime, ensureAudio, arpDegs });
+  update, press, onMidi, stepNotes, nm, renderInputs, evTime, ensureAudio, arpDegs, sampleCount });

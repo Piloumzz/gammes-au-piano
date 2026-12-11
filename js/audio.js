@@ -10,6 +10,7 @@ export function ensureAudio() {
       MASTER = AC.createGain(); MASTER.gain.value = 0.8; MASTER.connect(comp); comp.connect(AC.destination);
     }
     if (AC.state === "suspended") AC.resume();
+    loadSamples();
   } catch { return null; }
   return AC;
 }
@@ -35,10 +36,61 @@ export function cancelVoices() {
     if (v.start > n + 0.005) { for (const o of v.nodes) { try { o.stop(); } catch {} try { o.disconnect(); } catch {} } VOICES.splice(k, 1); }
   }
 }
+/* ---------- Échantillons (Salamander Grand Piano V3, CC BY 3.0, voir samples/LICENSE.md) ----------
+   Un fichier tous les 3 demi-tons (21 = La0 … 108 = Do8) : chaque note est au plus à ±1 demi-ton d'un échantillon,
+   transposée par playbackRate (±6 % de durée, inaudible sur un son percussif).
+   Chargement paresseux après le premier geste (le contexte audio n'existe pas avant) ; tant qu'un échantillon
+   manque, la note passe par le synthé : l'appli reste jouable hors ligne même si le cache n'a pas encore tout. */
+export const SAMPLE_NOTES = Array.from({ length: 30 }, (_, k) => 21 + 3 * k);
+const SAMPLES = new Map();   // midi -> { buf, offset, norm }
+let loadStarted = false;
+export const sampleCount = () => SAMPLES.size;
+export function nearestSample(midi) { return Math.min(108, Math.max(21, 21 + 3 * Math.round((midi - 21) / 3))); }
+async function loadSample(m) {
+  const r = await fetch(`samples/${m}.mp3`);
+  if (!r.ok) throw new Error(`samples/${m}.mp3 : ${r.status}`);
+  const buf = await AC.decodeAudioData(await r.arrayBuffer());
+  const x = buf.getChannelData(0);
+  let peak = 0;
+  for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > peak) peak = v; }
+  // Saute le silence de remplissage de l'encodeur MP3 : l'attaque doit tomber sur l'instant programmé.
+  const lim = Math.min(x.length, Math.round(0.1 * buf.sampleRate)), th = 0.02 * peak;
+  let i = 0; while (i < lim && Math.abs(x[i]) < th) i++;
+  const offset = Math.max(0, i / buf.sampleRate - 0.002);
+  SAMPLES.set(m, { buf, offset, norm: peak > 0 ? 0.55 / peak : 1 });
+}
+export function loadSamples() {
+  if (loadStarted || !AC || typeof fetch !== "function") return;
+  loadStarted = true;
+  // Du médium vers les extrêmes : les exercices commencent autour du Do central.
+  const queue = [...SAMPLE_NOTES].sort((a, b) => Math.abs(a - 62) - Math.abs(b - 62));
+  const worker = async () => { while (queue.length) { const m = queue.shift(); try { await loadSample(m); } catch { /* repli synthé */ } } };
+  for (let k = 0; k < 4; k++) worker();
+}
+function sampled(midi, dur, vel, a) {
+  const s = SAMPLES.get(nearestSample(midi));
+  if (!s) return false;
+  const rate = Math.pow(2, (midi - nearestSample(midi)) / 12);
+  const src = AC.createBufferSource(), g = AC.createGain(), lp = AC.createBiquadFilter();
+  src.buffer = s.buf; src.playbackRate.value = rate;
+  // Une seule couche de vélocité : on simule le jeu doux par le niveau et par un filtre (un piano frappé doucement est plus sourd).
+  const v = Math.min(1, Math.max(0.05, vel));
+  lp.type = "lowpass"; lp.frequency.value = 1200 + 14000 * v * v; lp.Q.value = 0.3;
+  const level = s.norm * Math.pow(v, 1.3), rel = a + Math.max(dur, 0.25);
+  const end = Math.min(rel + 0.6, a + (s.buf.duration - s.offset) / rate);
+  g.gain.setValueAtTime(level, a);
+  g.gain.setValueAtTime(level, rel); g.gain.setTargetAtTime(1e-4, rel, 0.09);   // étouffoir
+  src.connect(lp); lp.connect(g); g.connect(MASTER);
+  src.start(a, s.offset); src.stop(end);
+  VOICES.push({ start: a, end, nodes: [src] });
+  if (VOICES.length > 300) prune();
+  return true;
+}
 export const PARTIALS = [[1, 1, 1], [1.002, 0.35, 0.9], [2, 0.42, 0.7], [3, 0.22, 0.5], [4, 0.12, 0.38], [5, 0.07, 0.3], [6, 0.04, 0.24]];
 export function tone(midi, dur = 1.2, vel = 0.8, when) {
   if (!AC || !MASTER) return;
   const a = Math.max(when ?? AC.currentTime, AC.currentTime);
+  if (sampled(midi, dur, vel, a)) return;
   const f0 = 440 * Math.pow(2, (midi - 69) / 12), len = Math.max(dur, 0.5) + 0.7, peak = 0.24 * vel;
   const g = AC.createGain(), lp = AC.createBiquadFilter();
   lp.type = "lowpass"; lp.frequency.value = Math.min(9000, 8 * f0); lp.Q.value = 0.4;
